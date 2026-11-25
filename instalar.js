@@ -42,7 +42,8 @@ function cardAndroid() {
       '<li><span>Ábrelo desde la notificación de la descarga o desde la carpeta Descargas.</span></li>' +
       '<li><span>Si Android te pide permiso para instalar apps desde esta fuente, concédeselo a tu navegador y pulsa Instalar. Si Play Protect muestra un aviso porque la app aún no está en Google Play, puedes seguir con la instalación.</span></li>' +
     '</ol>' +
-    '<p class="hint">Descarga el APK siempre desde esta página. Cuando esté en Google Play, pondremos aquí el enlace.</p></div>';
+    '<p class="hint">Descarga el APK siempre desde esta página. Cuando esté en Google Play, pondremos aquí el enlace.</p>' +
+    '<p class="hint"><b>¿Nos ayudas a llegar a Google Play?</b> Apúntate como tester con tu Gmail en <a href="#cuenta">Mi cuenta</a>.</p></div>';
 }
 function cardIos() {
   return '<div class="card inst-card" id="inst-ios">' +

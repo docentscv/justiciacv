@@ -9,6 +9,10 @@ var NEM = /^https:\/\//.test(NEMESIS_URL) ? NEMESIS_URL : '';
 var GRATIS_FIN = new Date('2027-01-01T00:00:00+01:00');
 /* Canal de Telegram con los avisos de cada convocatoria */
 var TELEGRAM_URL = 'https://t.me/justiciacv_avisos';
+/* Prueba cerrada de Google Play: enlace para que los testers añadidos se unan */
+var PLAY_TEST_URL = 'https://play.google.com/apps/testing/io.github.docentscv.justiciacv';
+var PLAY_URL = 'https://play.google.com/store/apps/details?id=io.github.docentscv.justiciacv';
+var ES_IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 var TG_ICO = '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21.9 4.3 18.7 19.4c-.2 1.1-.9 1.3-1.8.8l-4.9-3.6-2.4 2.3c-.3.3-.5.5-1 .5l.3-5 9.1-8.2c.4-.4-.1-.6-.6-.2L6.2 13 1.4 11.5c-1-.3-1-1 .2-1.5L20.6 2.7c.9-.3 1.6.2 1.3 1.6z"/></svg>';
 
 /* ---------- utilidades ---------- */
@@ -642,6 +646,7 @@ function accLoad(flash) {
     if (A.view === 'usuarios' && A.admin) return accUsuarios(flash);
     if (A.view === 'buzon' && A.admin) return accBuzon(flash);
     if (A.view === 'sugerencias') return accSug(flash);
+    if (A.view === 'testers' && A.admin) return accTesters(flash);
     if (A.view === 'ruta' && RUTA.o) return accRuta(flash);
     A.view = 'main';
     if (!me.listas.length) return accAlta(flash);
@@ -740,7 +745,7 @@ function accAjustes(flash) {
       ? '<p style="margin-top:8px"><b>' + esc(bonito(nom)) + '</b></p><p class="hint" style="margin-top:6px">Se guarda en tu cuenta y solo lo ves tú; sale arriba en cualquier dispositivo. ' + (A.admin ? 'Para cambiarlo, usa el modo prueba de más abajo.' : 'El nombre de la cuenta solo lo puede cambiar un administrador.') + '</p>'
       : '<p class="hint" style="margin-top:6px">Escríbelo como aparece en el listado oficial y saldrá arriba en cualquier dispositivo. Se guarda en tu cuenta y solo lo ves tú.</p><div id="nom-msg" style="margin-top:8px"></div><div class="row" style="margin-top:10px"><input class="input" id="nom-in" type="text" autocomplete="name" placeholder="Tu nombre y apellidos" style="max-width:320px"><button class="btn small primary" type="button" id="nom-ok">Guardar</button></div>') + '</section>' +
     '<section class="card"><h3>Población</h3><p style="margin-top:8px"><b>' + esc(C.home) + '</b></p><p class="hint" style="margin-top:6px">Se elige una sola vez, al registrarte. ' + (A.admin ? 'Como administrador puedes cambiarla desde tu pantalla o en el modo prueba.' : 'Solo la puede cambiar un administrador.') + '</p></section>' +
-    (A.admin ? '<section class="card"><h3>Administración</h3><div class="row" style="margin-top:10px"><a class="btn small primary" href="admin.html">Subir los PDF de la semana</a><button class="btn small" type="button" id="aj-us">Usuarios: inscritos, pagos e invitaciones</button><button class="btn small" type="button" id="aj-buz">Sugerencias y averías</button><button class="btn small" type="button" id="aj-test">Modo prueba: cambiar nombre y población</button></div></section>' : '') +
+    (A.admin ? '<section class="card"><h3>Administración</h3><div class="row" style="margin-top:10px"><a class="btn small primary" href="admin.html">Subir los PDF de la semana</a><button class="btn small" type="button" id="aj-us">Usuarios: inscritos, pagos e invitaciones</button><button class="btn small" type="button" id="aj-buz">Sugerencias y averías</button><button class="btn small" type="button" id="aj-tst">Testers de Google Play</button><button class="btn small" type="button" id="aj-test">Modo prueba: cambiar nombre y población</button></div></section>' : '') +
     '<section class="card" id="alerts-card"></section>' +
     accCard(true);
   bindAccCard(); initAlertas();
@@ -748,6 +753,7 @@ function accAjustes(flash) {
   var t = $('#aj-test'); if (t) t.addEventListener('click', function () { A.view = 'test'; accLoad(); });
   var tu = $('#aj-us'); if (tu) tu.addEventListener('click', function () { A.view = 'usuarios'; accLoad(); });
   var tb = $('#aj-buz'); if (tb) tb.addEventListener('click', function () { A.view = 'buzon'; accLoad(); });
+  var tt = $('#aj-tst'); if (tt) tt.addEventListener('click', function () { A.view = 'testers'; accLoad(); });
   var ok = $('#nom-ok');
   if (ok) {
     var inp = $('#nom-in');
@@ -800,9 +806,9 @@ function drawDash(head) {
       ? '<section class="card"><p class="eyebrow">Estás trabajando</p><h3 style="margin-top:4px">Te adjudicaron una oferta en la convocatoria ' + ult.convocatoria + '/2026 (grupo ' + ult.grupo + ')</h3><p class="hint" style="margin-top:8px">Has salido de la lista, como pasa siempre unas dos semanas después de una adjudicación. Cuando termines volverás a aparecer (si venías del grupo 3 o 4, normalmente en el grupo 2) y aquí volverás a ver tu puesto.</p></section>'
       : '<section class="card"><h3>No aparecemos en el último listado</h3><p style="margin-top:8px">Tu fila guardada no está en el último listado completo' + (lw ? ' (convocatoria ' + lw.c + '/2026)' : '') + '. Puede ser que tu cuerpo no tuviera ofertas esa semana, ya que el listado solo incluye los cuerpos con ofertas, o que hayas salido de la lista.</p></section>') +
       (hAll.length ? '<section class="card"><h3>Tu evolución</h3><p class="hint">Tu puesto dentro de tu grupo en cada listado completo en el que apareciste.</p><div class="chart" id="histchart" style="margin-top:8px"></div></section>' : '') +
-      nemCard() + invCard();
+      nemCard() + testerCard() + invCard();
     if (hAll.length) histChart($('#histchart'), hAll);
-    bindAccCard(); bindInv();
+    bindAccCard(); bindInv(); bindTester();
     return;
   }
   var cur = rows[A.sel] || rows[0], S = { cu: cur.cuerpo, g: cur.grupo, pos: cur.posicion_en_grupo };
@@ -820,6 +826,7 @@ function drawDash(head) {
     '<section class="card"><h3>Tu evolución</h3><p class="hint">Tu puesto dentro de tu grupo en cada listado completo. Si cambias de grupo, el puesto se cuenta desde el principio del grupo nuevo.</p><div class="chart" id="histchart" style="margin-top:8px"></div>' +
     '<div class="legend" style="margin-top:6px"><span><i class="sw" style="background:var(--c-none);border-radius:50%"></i>No pides ofertas</span><span><i class="sw" style="background:var(--c-vac);border-radius:50%"></i>Pides y no te toca</span><span><i class="sw" style="background:var(--c-ref);border-radius:50%"></i>Adjudicada</span></div>' +
     tableToggle('tbl-hist', ['Convocatoria', 'Fecha', 'Grupo', 'Puesto en el grupo', 'Estado'], hist.map(function (x) { return [x.convocatoria + '/2026', fmtD(x.fecha), x.grupo, x.posicion_en_grupo, ESTADO[x.estado] || x.estado]; })) + '</section>' +
+    testerCard() +
     '<section class="card"><div class="sec-h"><h3>Avisos</h3><a class="btn small" href="#cuenta" data-goaj>Configurar</a></div><p class="hint">Recibe un aviso en el móvil cuando salgan ofertas o adjudicaciones. Se activa en Mi cuenta → Ajustes → Avisos.</p></section>' +
     invCard() +
     '<section class="card"><h3>Mis cuerpos</h3><div class="row" style="margin-top:8px">' + (A.me.listas || []).map(function (l) { return '<span class="pill ok">' + esc(cuNombre(l.cuerpo)) + '</span>'; }).join('') + '</div><p class="hint" style="margin-top:10px">El listado solo incluye los cuerpos que tienen ofertas cada semana. Si estás en alguno más que aún no sale, pulsa el botón: buscamos tu nombre otra vez, sin que tengas que escribirlo.</p><div class="row" style="margin-top:10px"><button class="btn small" type="button" id="b-add">Buscar mis otros cuerpos</button></div><div id="add-msg" style="margin-top:10px"></div></section>' +
@@ -840,9 +847,80 @@ function drawDash(head) {
     var sl = $('#c-home'); sl.focus();
     sl.addEventListener('change', function (e) { C.home = e.target.value; store.set('acc', C); onProfile(); drawDash(head); });
   });
-  bindTables(r); bindAccCard(); bindInv();
+  bindTables(r); bindAccCard(); bindInv(); bindTester();
   renderCuenta($('#acc-out'), S);
   histChart($('#histchart'), hist);
+}
+
+/* ---- Testers de Google Play (14_testers.sql): quien usa Android deja su Gmail; el administrador lo añade en Play Console ---- */
+function testerCard() {
+  if (ES_IOS || !ACC || !ACC.miTester) return '';
+  return '<section class="card" id="tst-card"><div class="sec-h"><div><p class="eyebrow">Google Play</p><h3 style="margin-top:4px">Ayúdanos a llegar a Google Play</h3></div><span class="pill" id="tst-pill" hidden></span></div>' +
+    '<p class="hint" style="margin-top:6px">Para publicar la app en Google Play, Google pide que la prueben antes al menos 12 personas durante 14 días. Si usas Android, apúntate con tu cuenta de Google y te añadiremos como tester.</p>' +
+    '<div id="tst-body" style="margin-top:10px"><p class="hint">Cargando…</p></div></section>';
+}
+function bindTester() {
+  var box = $('#tst-body'); if (!box || !ACC || !ACC.miTester) return;
+  var pinta = function (t, flash) {
+    if (Array.isArray(t)) t = t[0] || null;
+    if (!box.isConnected) return;
+    var pill = $('#tst-pill');
+    if (!t) {
+      if (pill) pill.hidden = true;
+      box.innerHTML = msg(flash) + '<div class="row"><input class="input" id="tst-mail" type="email" inputmode="email" autocomplete="email" placeholder="tucuenta@gmail.com" aria-label="Tu cuenta de Google (Gmail)" style="max-width:300px"><button class="btn primary small" type="button" id="tst-ok">Apuntarme como tester</button></div>' +
+        '<p class="hint" style="margin-top:6px">Tiene que ser la cuenta de Google con la que usas Google Play en tu móvil (normalmente tu Gmail). Solo la usamos para añadirte a la prueba.</p>';
+      var go = function () {
+        var v = $('#tst-mail').value.trim();
+        if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v)) { pinta(null, { err: 'Escribe un correo válido.' }); return; }
+        $('#tst-ok').disabled = true;
+        ACC.apuntarmeTester(v).then(function () { return ACC.miTester(); }).then(function (x) { pinta(x, { ok: '¡Gracias! Te hemos apuntado.' }); },
+          function (e) { pinta(null, { err: (e && e.message) || 'No se ha podido guardar.' }); });
+      };
+      $('#tst-ok').addEventListener('click', go); $('#tst-mail').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); go(); } });
+      return;
+    }
+    if (pill) { pill.hidden = false; pill.className = 'pill ok'; pill.textContent = t.anadido ? 'Ya eres tester' : 'Apuntado'; }
+    box.innerHTML = msg(flash) + '<p>Cuenta de Google: <b>' + esc(t.gmail) + '</b></p>' +
+      (t.anadido
+        ? '<ol style="margin:8px 0 0 18px;display:grid;gap:6px"><li>Abre este enlace <b>con esa cuenta</b> y pulsa «Convertirse en tester».<div class="row" style="margin-top:6px"><a class="btn primary small" href="' + PLAY_TEST_URL + '" target="_blank" rel="noopener noreferrer">Unirme a la prueba ↗</a></div></li>' +
+          '<li>Instala la app desde Google Play. Si tenías el APK descargado de la web, <b>desinstálalo antes</b> (Android no deja tener las dos).<div class="row" style="margin-top:6px"><a class="btn small" href="' + PLAY_URL + '" target="_blank" rel="noopener noreferrer">Abrir en Google Play ↗</a></div></li>' +
+          '<li>Úsala con normalidad, sobre todo los viernes (listado provisional) y los martes (adjudicación). Si ves algo, cuéntanoslo en «Sugerencias o averías».</li></ol>'
+        : '<p class="hint" style="margin-top:6px">En uno o dos días te añadiremos en Google Play. Entonces aquí te saldrá el enlace para unirte e instalar la app desde Google Play.</p>') +
+      '<div class="row" style="margin-top:10px"><button class="btn small" type="button" id="tst-out">' + (t.anadido ? 'Dejar de ser tester' : 'Cambiar o quitar mi correo') + '</button></div>';
+    $('#tst-out').addEventListener('click', function () { this.disabled = true; ACC.apuntarmeTester('').then(function () { pinta(null, { ok: 'Hecho. Puedes volver a apuntarte cuando quieras.' }); }); });
+  };
+  ACC.miTester().then(function (r) { pinta(r); }, function () { box.innerHTML = '<p class="hint">No disponible ahora mismo.</p>'; });
+}
+function accTesters(flash) {
+  var r = accRoot(); if (!r) return;
+  r.innerHTML = '<section class="card"><div class="sec-h"><div><h2>Testers de Google Play</h2><p class="hint">Solo administradores. Personas que se han apuntado desde Mi puesto con su cuenta de Google.</p></div><button class="btn small" type="button" id="ts-back">← Ajustes</button></div>' + msg(flash) +
+    '<ol class="hint" style="margin:10px 0 0 18px;display:grid;gap:4px"><li>Pulsa <b>«Copiar correos pendientes»</b>.</li><li>Play Console → Prueba cerrada → Testers → tu lista de correo → <b>pega</b> los correos y guarda.</li><li>Vuelve aquí y pulsa <b>«Marcar pendientes como añadidos»</b>: a esas personas les saldrá en Mi puesto el enlace para unirse.</li></ol>' +
+    '<p class="hint" style="margin-top:8px">Enlace de la prueba (por si quieres enviarlo tú): <span class="mono">' + esc(PLAY_TEST_URL) + '</span></p>' +
+    '<div class="row" style="margin-top:10px"><button class="btn small primary" type="button" id="ts-copy">Copiar correos pendientes</button><button class="btn small" type="button" id="ts-mark">Marcar pendientes como añadidos</button><button class="btn small" type="button" id="ts-all">Copiar todos los correos</button></div><div id="ts-msg" style="margin-top:8px"></div></section>' +
+    '<section class="card"><div id="ts-out"><p class="hint">Cargando…</p></div></section>';
+  $('#ts-back').addEventListener('click', function () { A.view = 'ajustes'; accLoad(); });
+  if (!ACC.adminTesters) { $('#ts-out').innerHTML = '<p class="hint">Recarga la página (Ctrl+F5).</p>'; return; }
+  ACC.adminTesters().then(function (l) {
+    l = l || [];
+    var pend = l.filter(function (t) { return !t.anadido; }).map(function (t) { return t.gmail; }), m = $('#ts-msg');
+    var copiar = function (lista) {
+      if (!lista.length) { m.innerHTML = msg({ ok: 'No hay correos que copiar.' }); return; }
+      var txt = lista.join(', '), ok = function () { m.innerHTML = msg({ ok: lista.length + (lista.length === 1 ? ' correo copiado' : ' correos copiados') + '. Pégalos en Play Console.' }); };
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(ok, function () { m.innerHTML = '<textarea class="input" rows="3" readonly>' + esc(txt) + '</textarea>'; });
+      else m.innerHTML = '<textarea class="input" rows="3" readonly>' + esc(txt) + '</textarea>';
+    };
+    $('#ts-copy').addEventListener('click', function () { copiar(pend); });
+    $('#ts-all').addEventListener('click', function () { copiar(l.map(function (t) { return t.gmail; })); });
+    $('#ts-mark').addEventListener('click', function () {
+      if (!pend.length) { m.innerHTML = msg({ ok: 'No hay pendientes.' }); return; }
+      this.disabled = true; ACC.adminTestersMarcar(pend, true).then(function () { accTesters({ ok: 'Marcados ' + pend.length + ' como añadidos.' }); }, function (e) { m.innerHTML = msg({ err: e.message }); });
+    });
+    var ana = l.length - pend.length;
+    $('#ts-out').innerHTML = '<div class="kpis" style="grid-template-columns:repeat(auto-fit,minmax(110px,1fr))"><div class="kpi"><b class="num">' + l.length + '</b><span>apuntados</span></div><div class="kpi"><b class="num">' + pend.length + '</b><span>pendientes de añadir</span></div><div class="kpi"><b class="num">' + ana + '</b><span>añadidos en Play</span></div></div>' +
+      (l.length ? '<div class="tbl-wrap" style="margin-top:12px"><table class="t us"><thead><tr><th>Cuenta de Google</th><th>Persona</th><th>Apuntado</th><th>Estado</th><th>Último uso</th></tr></thead><tbody>' + l.map(function (t) {
+        return '<tr><td class="mono">' + esc(t.gmail) + '</td><td>' + esc(t.nombre ? bonito(t.nombre) : '—') + '<br><span class="muted">' + esc(t.email || '') + '</span></td><td class="num">' + fdt(t.creado) + '</td><td>' + (t.anadido ? '<span class="pill ok">Añadido ' + fdt(t.anadido) + '</span>' : '<span class="pill warn">Pendiente</span>') + '</td><td>' + (t.ultimo_origen ? usOri(t.ultimo_origen) + '<br><span class="muted">' + fdt(t.ultimo_origen_el, true) + '</span>' : '—') + '</td></tr>';
+      }).join('') + '</tbody></table></div>' : '<p class="hint" style="margin-top:10px">Aún no se ha apuntado nadie.</p>');
+  }, function (e) { $('#ts-out').innerHTML = msg({ err: 'No se ha podido cargar: ' + ((e && e.message) || 'error') + '. ¿Has ejecutado 14_testers.sql?' }); });
 }
 
 /* ---- Ruta a una oferta: mapa desde tu población, km y tiempo aproximados y enlace a Google Maps ---- */
@@ -1540,7 +1618,7 @@ function openMenu() {
       '<button type="button" role="menuitem" data-m="ajustes">Ajustes</button>' +
       '<button type="button" role="menuitem" data-m="sugerencias">Sugerencias o averías</button>' +
       '<a class="mi" role="menuitem" href="' + TELEGRAM_URL + '" target="_blank" rel="noopener noreferrer">Canal de Telegram ↗</a>' +
-      (adm ? '<div class="sep"></div><a class="mi" role="menuitem" href="admin.html">Administración · subir PDF</a><button type="button" role="menuitem" data-m="usuarios">Administración · usuarios</button><button type="button" role="menuitem" data-m="buzon">Administración · sugerencias<span class="pill warn" id="m-buz" hidden style="margin-left:6px"></span></button><button type="button" role="menuitem" data-m="test">Modo prueba · cambiar nombre</button>' : '') +
+      (adm ? '<div class="sep"></div><a class="mi" role="menuitem" href="admin.html">Administración · subir PDF</a><button type="button" role="menuitem" data-m="usuarios">Administración · usuarios</button><button type="button" role="menuitem" data-m="testers">Administración · testers Google Play</button><button type="button" role="menuitem" data-m="buzon">Administración · sugerencias<span class="pill warn" id="m-buz" hidden style="margin-left:6px"></span></button><button type="button" role="menuitem" data-m="test">Modo prueba · cambiar nombre</button>' : '') +
       '<div class="sep"></div><button type="button" role="menuitem" data-m="out">Cerrar sesión</button>';
     menuEl.hidden = false; acctEl.setAttribute('aria-expanded', 'true');
     var f = $('[role=menuitem]', menuEl); if (f) f.focus();
