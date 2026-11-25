@@ -1,9 +1,10 @@
-/* JusticiaCV · bloques "Instala la app" en Inicio (Android: APK directo · iPhone: añadir a pantalla de inicio).
+/* JusticiaCV · bloques "Instala la app" en Inicio (Android: Google Play, prueba cerrada · iPhone: añadir a pantalla de inicio).
    No toca app.js: se engancha a #view y se vuelve a poner cada vez que la web repinta el Inicio.
-   Para actualizar el APK: sube el nuevo JusticiaCV.apk con el mismo nombre. */
+   Android: la app está en prueba cerrada en Google Play; hay que apuntarse como tester (Mi cuenta) antes de poder instalarla. */
 (function () {
 'use strict';
-var APK = 'JusticiaCV.apk';
+var PLAY = 'https://play.google.com/store/apps/details?id=io.github.docentscv.justiciacv';
+var PLAY_TEST = 'https://play.google.com/apps/testing/io.github.docentscv.justiciacv';
 var ua = navigator.userAgent || '';
 var ANDROID = /Android/i.test(ua);
 var IOS = /iPhone|iPad|iPod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
@@ -34,16 +35,15 @@ function tuMovil(si) { return si ? '<span class="pill ok">Tu móvil</span>' : ''
 function cardAndroid() {
   return '<div class="card inst-card" id="inst-android">' +
     '<div class="inst-top"><p class="eyebrow">Android</p>' + tuMovil(ANDROID) + '</div>' +
-    '<h3>Descarga directa de la app</h3>' +
-    '<p class="hint">Todavía no está en Google Play, así que la descargas desde esta web. Pesa unos 2 MB.</p>' +
-    '<div class="row"><a class="btn primary" id="inst-apk" href="' + APK + '" download="' + APK + '" type="application/vnd.android.package-archive">' + DOWN + 'Descargar JusticiaCV (APK)</a></div>' +
+    '<h3>Descarga la app desde Google Play</h3>' +
+    '<p class="hint">La app está en fase de pruebas en Google Play: de momento solo pueden instalarla las personas apuntadas como testers. Apuntarse es gratis y tarda un minuto.</p>' +
     '<ol>' +
-      '<li><span>Pulsa el botón y espera a que termine la descarga. Si el navegador avisa de que el archivo puede ser dañino, es el aviso habitual con cualquier APK: elige conservarlo.</span></li>' +
-      '<li><span>Ábrelo desde la notificación de la descarga o desde la carpeta Descargas.</span></li>' +
-      '<li><span>Si Android te pide permiso para instalar apps desde esta fuente, concédeselo a tu navegador y pulsa Instalar. Si Play Protect muestra un aviso porque la app aún no está en Google Play, puedes seguir con la instalación.</span></li>' +
+      '<li><span>Entra en <a href="#cuenta"><b>Mi cuenta</b></a> (o crea tu cuenta) y, en <b>«Ayúdanos a llegar a Google Play»</b>, escribe tu cuenta de Google (tu Gmail).</span></li>' +
+      '<li><span>En uno o dos días te añadimos. Entonces pulsa <a href="' + PLAY_TEST + '" target="_blank" rel="noopener noreferrer"><b>Unirme a la prueba</b></a> con esa misma cuenta de Google.</span></li>' +
+      '<li><span>Instala la app desde Google Play con el botón de abajo. Si tenías el APK que se descargaba antes desde esta web, desinstálalo primero.</span></li>' +
     '</ol>' +
-    '<p class="hint">Descarga el APK siempre desde esta página. Cuando esté en Google Play, pondremos aquí el enlace.</p>' +
-    '<p class="hint"><b>¿Nos ayudas a llegar a Google Play?</b> Apúntate como tester con tu Gmail en <a href="#cuenta">Mi cuenta</a>.</p></div>';
+    '<div class="row"><a class="btn primary" id="inst-play" href="' + PLAY + '" target="_blank" rel="noopener noreferrer">' + DOWN + 'Descargar en Google Play</a><a class="btn" href="#cuenta">Apuntarme como tester</a></div>' +
+    '<p class="hint">Si Google Play te dice que la app no está disponible, es que todavía no te hemos añadido como tester: espera un poco o revisa en Mi cuenta que tu Gmail está bien escrito.</p></div>';
 }
 function cardIos() {
   return '<div class="card inst-card" id="inst-ios">' +
