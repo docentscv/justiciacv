@@ -205,6 +205,8 @@
     },
     pushRegistrar: function (endpoint, p256dh, auth) { return authed('POST', '/rest/v1/rpc/registrar_push', { json: { p_endpoint: endpoint, p_p256dh: p256dh, p_auth: auth } }); },
     pushQuitar: function (endpoint) { return authed('POST', '/rest/v1/rpc/quitar_push', { json: { p_endpoint: endpoint } }); },
+    miTelegram: function () { return authed('POST', '/rest/v1/rpc/mi_telegram', { json: {} }); },
+    quitarMiTelegram: function () { return authed('POST', '/rest/v1/rpc/quitar_mi_telegram', { json: {} }); },
     miTester: function () { return authed('POST', '/rest/v1/rpc/mi_tester', { json: {} }); },
     apuntarmeTester: function (g) { return authed('POST', '/rest/v1/rpc/apuntarme_tester', { json: { p_gmail: g } }); },
     adminTesters: function () { return authed('POST', '/rest/v1/rpc/admin_testers', { json: {} }); },

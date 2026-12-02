@@ -746,9 +746,10 @@ function accAjustes(flash) {
       : '<p class="hint" style="margin-top:6px">Escríbelo como aparece en el listado oficial y saldrá arriba en cualquier dispositivo. Se guarda en tu cuenta y solo lo ves tú.</p><div id="nom-msg" style="margin-top:8px"></div><div class="row" style="margin-top:10px"><input class="input" id="nom-in" type="text" autocomplete="name" placeholder="Tu nombre y apellidos" style="max-width:320px"><button class="btn small primary" type="button" id="nom-ok">Guardar</button></div>') + '</section>' +
     '<section class="card"><h3>Población</h3><p style="margin-top:8px"><b>' + esc(C.home) + '</b></p><p class="hint" style="margin-top:6px">Se elige una sola vez, al registrarte. ' + (A.admin ? 'Como administrador puedes cambiarla desde tu pantalla o en el modo prueba.' : 'Solo la puede cambiar un administrador.') + '</p></section>' +
     (A.admin ? '<section class="card"><h3>Administración</h3><div class="row" style="margin-top:10px"><a class="btn small primary" href="admin.html">Subir los PDF de la semana</a><button class="btn small" type="button" id="aj-us">Usuarios: inscritos, pagos e invitaciones</button><button class="btn small" type="button" id="aj-buz">Sugerencias y averías</button><button class="btn small" type="button" id="aj-tst">Testers de Google Play</button><button class="btn small" type="button" id="aj-test">Modo prueba: cambiar nombre y población</button></div></section>' : '') +
+    '<section class="card" id="tgp-card"></section>' +
     '<section class="card" id="alerts-card"></section>' +
     accCard(true);
-  bindAccCard(); initAlertas();
+  bindAccCard(); initAlertas(); initTgPersonal($('#tgp-card'));
   $('#aj-back').addEventListener('click', function () { A.view = 'main'; accLoad(); });
   var t = $('#aj-test'); if (t) t.addEventListener('click', function () { A.view = 'test'; accLoad(); });
   var tu = $('#aj-us'); if (tu) tu.addEventListener('click', function () { A.view = 'usuarios'; accLoad(); });
@@ -827,7 +828,8 @@ function drawDash(head) {
     '<div class="legend" style="margin-top:6px"><span><i class="sw" style="background:var(--c-none);border-radius:50%"></i>No pides ofertas</span><span><i class="sw" style="background:var(--c-vac);border-radius:50%"></i>Pides y no te toca</span><span><i class="sw" style="background:var(--c-ref);border-radius:50%"></i>Adjudicada</span></div>' +
     tableToggle('tbl-hist', ['Convocatoria', 'Fecha', 'Grupo', 'Puesto en el grupo', 'Estado'], hist.map(function (x) { return [x.convocatoria + '/2026', fmtD(x.fecha), x.grupo, x.posicion_en_grupo, ESTADO[x.estado] || x.estado]; })) + '</section>' +
     testerCard() +
-    '<section class="card"><div class="sec-h"><h3>Avisos</h3><a class="btn small" href="#cuenta" data-goaj>Configurar</a></div><p class="hint">Recibe un aviso en el móvil cuando salgan ofertas o adjudicaciones. Se activa en Mi cuenta → Ajustes → Avisos.</p></section>' +
+    '<section class="card" id="tgp-card"></section>' +
+    '<section class="card"><div class="sec-h"><h3>Avisos en el móvil</h3><a class="btn small" href="#cuenta" data-goaj>Configurar</a></div><p class="hint">Recibe un aviso en el móvil cuando salgan ofertas o adjudicaciones. Se activa en Mi cuenta → Ajustes → Avisos.</p></section>' +
     invCard() +
     '<section class="card"><h3>Mis cuerpos</h3><div class="row" style="margin-top:8px">' + (A.me.listas || []).map(function (l) { return '<span class="pill ok">' + esc(cuNombre(l.cuerpo)) + '</span>'; }).join('') + '</div><p class="hint" style="margin-top:10px">El listado solo incluye los cuerpos que tienen ofertas cada semana. Si estás en alguno más que aún no sale, pulsa el botón: buscamos tu nombre otra vez, sin que tengas que escribirlo.</p><div class="row" style="margin-top:10px"><button class="btn small" type="button" id="b-add">Buscar mis otros cuerpos</button></div><div id="add-msg" style="margin-top:10px"></div></section>' +
     '';
@@ -847,7 +849,7 @@ function drawDash(head) {
     var sl = $('#c-home'); sl.focus();
     sl.addEventListener('change', function (e) { C.home = e.target.value; store.set('acc', C); onProfile(); drawDash(head); });
   });
-  bindTables(r); bindAccCard(); bindInv(); bindTester();
+  bindTables(r); bindAccCard(); bindInv(); bindTester(); initTgPersonal($('#tgp-card'));
   renderCuenta($('#acc-out'), S);
   histChart($('#histchart'), hist);
 }
@@ -1193,6 +1195,28 @@ function bindInv() {
         function (e) { us.disabled = false; m.innerHTML = msg({ err: (e && e.message) || 'No se ha podido usar el código.' }); });
     });
   })['catch'](function () { if (box.isConnected) box.innerHTML = '<p class="hint">No se ha podido cargar tu enlace de invitación. Vuelve a intentarlo más tarde.</p>'; });
+}
+
+/* ---- Avisos personales por Telegram (15_telegram.sql): enlace t.me/justiciacv_avisos_bot?start=CODIGO ---- */
+var TG_BOT = 'justiciacv_avisos_bot';
+function initTgPersonal(box) {
+  if (!box || !ACC || !ACC.miTelegram) { if (box) box.remove(); return; }
+  var pinta = function (t, flash) {
+    if (!box.isConnected) return;
+    var url = t && t.token ? 'https://t.me/' + TG_BOT + '?start=' + t.token : '';
+    box.innerHTML = '<div class="sec-h"><div><p class="eyebrow">Telegram</p><h3 style="margin-top:4px">Tus avisos personales en Telegram</h3></div>' +
+      (t && t.conectado ? '<span class="pill ok">Activados</span>' : '<span class="pill">Desactivados</span>') + '</div>' + msg(flash) +
+      '<p class="hint" style="margin-top:6px">📋 <b>Los viernes</b>: cuántas ofertas hay de tu cuerpo y cuál te queda más cerca de casa. 📊 <b>Los martes</b>: tu puesto, cuánta gente tienes delante y hasta dónde llegó tu grupo.</p>' +
+      (t && t.conectado
+        ? '<div class="row" style="margin-top:10px"><a class="btn small" href="https://t.me/' + TG_BOT + '" target="_blank" rel="noopener noreferrer">Abrir el chat ↗</a><button class="btn small" type="button" id="tgp-off">Desactivar</button></div>'
+        : '<div class="row" style="margin-top:10px"><a class="btn primary" id="tgp-on" href="' + esc(url) + '" target="_blank" rel="noopener noreferrer">' + TG_ICO + 'Activar en Telegram</a><button class="btn small" type="button" id="tgp-chk">Ya lo he activado</button></div>' +
+          '<p class="hint" style="margin-top:6px">Se abrirá Telegram: solo tienes que pulsar <b>«Iniciar»</b>. Este enlace es solo tuyo: no lo compartas.</p>');
+    var off = $('#tgp-off', box), chk = $('#tgp-chk', box);
+    if (off) off.addEventListener('click', function () { off.disabled = true; ACC.quitarMiTelegram().then(function () { return ACC.miTelegram(); }).then(function (x) { pinta(x && x[0], { ok: 'Avisos de Telegram desactivados.' }); }); });
+    if (chk) chk.addEventListener('click', function () { chk.disabled = true; ACC.miTelegram().then(function (x) { x = x && x[0]; pinta(x, x && x.conectado ? { ok: '¡Conectado! Ya te llegarán los avisos.' } : { err: 'Todavía no aparece. Abre el enlace y pulsa «Iniciar» en Telegram.' }); }); });
+  };
+  box.innerHTML = '<p class="hint">Cargando…</p>';
+  ACC.miTelegram().then(function (x) { pinta(x && x[0]); }, function () { box.remove(); });
 }
 
 /* ---- Avisos (Web Push) ---- */
