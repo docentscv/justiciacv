@@ -191,6 +191,51 @@ def enviar_telegram_tarjeta(c, tipo):
         return enviar_telegram(texto_telegram(c, tipo))
 
 
+def enviar_telegram_personal(c, tipo, solo_admin=False):
+    """Avisos personales por Telegram (15_telegram.sql). Devuelve cuántos se han enviado."""
+    tok = os.environ.get('TELEGRAM_BOT_TOKEN')
+    if not tok:
+        print('Telegram personal: sin TELEGRAM_BOT_TOKEN.')
+        return 0
+    try:
+        filas = _api('POST', 'rpc/telegram_preparar', json={'p_conv': c['id'], 'p_tipo': tipo, 'p_solo_admin': solo_admin}) or []
+    except RuntimeError as e:
+        print(f'Telegram personal: no disponible ({str(e)[:120]}). ¿Falta 15_telegram.sql?')
+        return 0
+    import requests, time
+    ok, hechos, bajas = 0, [], 0
+    for f in filas:
+        botones = [[{'text': '👉 Ver en JusticiaCV', 'url': WEB + (f.get('enlace') or '#cuenta')}]]
+        if tipo == 'ofertas':
+            botones.append([{'text': '✍️ Pedir en Némesis', 'url': 'https://gvlogin.gva.es/gvlogin/login.xhtml?app=NEMESIS&url=https%3A%2F%2Fnemesis.gva.es%2Fnemesis'}])
+        try:
+            r = requests.post(f'https://api.telegram.org/bot{tok}/sendMessage', timeout=30, json={
+                'chat_id': f['chat_id'], 'text': f['texto'], 'parse_mode': 'HTML',
+                'disable_web_page_preview': True, 'reply_markup': {'inline_keyboard': botones}})
+            if r.ok:
+                ok += 1
+                hechos.append(f['user_id'])
+            elif r.status_code == 403:                                   # ha bloqueado el bot
+                bajas += 1
+                try:
+                    _api('POST', 'rpc/telegram_baja', json={'p_chat': f['chat_id']})
+                except RuntimeError:
+                    pass
+            else:
+                print(f'  Telegram personal: un mensaje no se ha enviado (HTTP {r.status_code}).')
+        except Exception as e:                                           # noqa: BLE001
+            print(f'  Telegram personal: un mensaje no se ha enviado ({type(e).__name__}).')
+        time.sleep(0.05)                                                 # Telegram admite ~30 mensajes por segundo
+    if hechos and not solo_admin:
+        try:
+            _api('POST', 'rpc/telegram_marcar_enviados', json={'p_conv': c['id'], 'p_tipo': tipo, 'p_users': hechos})
+        except RuntimeError as e:
+            print(f'  Telegram personal: no se han podido apuntar los enviados ({str(e)[:80]}).')
+    print(f'Telegram personal «{tipo}»{" (prueba, solo administradores)" if solo_admin else ""}: {ok} de {len(filas)} enviados'
+          + (f', {bajas} han bloqueado el bot' if bajas else '') + '.')
+    return ok
+
+
 def enviar_push(filas, url_hash):
     """filas: lo que devuelve avisos_preparar. Devuelve (enviados, caducados)."""
     clave = os.environ.get('VAPID_PRIVATE_KEY')
@@ -234,6 +279,10 @@ def main(simulacro=False):
     if not tipo:
         print(f'Avisos: la convocatoria {c["numero"]} aún no está completa; nada que avisar.')
         return 0
+    if os.environ.get('JCV_PROBAR_TG_PERSONAL') == '1':               # prueba manual: mensaje personal solo a los administradores
+        print(f'Prueba de Telegram personal «{tipo}» (convocatoria {c["numero"]}), solo administradores.')
+        enviar_telegram_personal(c, tipo, solo_admin=True)
+        return 0
     if os.environ.get('JCV_REENVIAR_TELEGRAM') == '1':               # reenvío manual: solo la tarjeta a Telegram, sin móvil y sin marcar nada
         print(f'Reenvío manual a Telegram de «{tipo}» (convocatoria {c["numero"]}).')
         enviar_telegram_tarjeta(c, tipo)
@@ -254,13 +303,14 @@ def main(simulacro=False):
         return 0
     ok, muertos = enviar_push(filas, '#ofertas' if tipo == 'ofertas' else '#cuenta') if filas else (0, 0)
     tg = enviar_telegram_tarjeta(c, tipo)
+    tgp = enviar_telegram_personal(c, tipo)
     if filas and not ok and os.environ.get('VAPID_PRIVATE_KEY'):
         print('No se ha podido enviar ningún aviso; no se marca como enviado, se reintentará en la próxima pasada.')
         return 1
     _api('POST', 'avisos_enviados?on_conflict=convocatoria_id,tipo',
          json={'convocatoria_id': c['id'], 'tipo': tipo, 'destinatarios': ok},
          headers={'Prefer': 'resolution=merge-duplicates,return=minimal'})
-    print(f'Avisos enviados: {ok} · dispositivos caducados eliminados: {muertos} · Telegram: {"sí" if tg else "no"}.')
+    print(f'Avisos enviados: {ok} · dispositivos caducados eliminados: {muertos} · Telegram: {"sí" if tg else "no"} · Telegram personal: {tgp}.')
     return 0
 
 
