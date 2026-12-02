@@ -13,6 +13,10 @@ on:
         description: 'Reenviar solo la tarjeta de Telegram de la última convocatoria (no manda avisos al móvil ni marca nada)'
         type: boolean
         default: false
+      probar_telegram_personal:
+        description: 'Probar el aviso personal de Telegram: te lo manda solo a ti (administradores) con la última convocatoria'
+        type: boolean
+        default: false
 
 concurrency:
   group: robot-justicia
@@ -44,6 +48,7 @@ jobs:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           JCV_REENVIAR_TELEGRAM: ${{ inputs.reenviar_telegram && '1' || '0' }}
+          JCV_PROBAR_TG_PERSONAL: ${{ inputs.probar_telegram_personal && '1' || '0' }}
         timeout-minutes: 20
         run: python robot_justicia.py
       - name: Avisarme por Telegram si ha fallado

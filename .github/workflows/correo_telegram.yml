@@ -1,0 +1,37 @@
+# JusticiaCV · envía el correo «Activa tus avisos en Telegram». Solo a mano, desde la pestaña Actions.
+name: Correo Telegram
+
+on:
+  workflow_dispatch:
+    inputs:
+      solo_prueba:
+        description: 'Prueba: enviarlo solo a los administradores (a ti)'
+        type: boolean
+        default: true
+      reenviar:
+        description: 'Reenviar también a quien ya lo recibió (y aún no ha conectado Telegram)'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  enviar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install requests
+      - name: Enviar los correos
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+          GMAIL_USER: ${{ secrets.GMAIL_USER }}
+          GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
+          JCV_SOLO_PRUEBA: ${{ inputs.solo_prueba && '1' || '0' }}
+          JCV_REENVIAR: ${{ inputs.reenviar && '1' || '0' }}
+        run: python correo_telegram.py
