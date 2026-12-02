@@ -220,6 +220,7 @@
     adminSugerencia: function (id, e, r) { return authed('POST', '/rest/v1/rpc/admin_sugerencia', { json: { p_id: id, p_estado: e, p_respuesta: r } }); },
     marcarOrigen: function (o, e) { return authed('POST', '/rest/v1/rpc/marcar_origen', { json: { p_origen: o, p_enlace: e } }); },
     adminUsuarios: function () { return authed('POST', '/rest/v1/rpc/admin_usuarios', { json: {} }); },
+    adminTelegram: function () { return authed('POST', '/rest/v1/rpc/admin_telegram', { json: {} }); },
     adminCargas: function () { return authed('POST', '/rest/v1/rpc/admin_ultimas_cargas', { json: {} }); },
     setZona: function (pid, on) {
       if (on) return authed('POST', '/rest/v1/zonas_interes?on_conflict=user_id,poblacion_id', { json: { user_id: uid(), poblacion_id: pid }, prefer: 'resolution=ignore-duplicates,return=minimal' });
