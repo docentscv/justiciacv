@@ -305,6 +305,35 @@ details.acc .body { padding: 0 0 16px; display: grid; gap: 10px; max-width: 68ch
 .nem.flash { animation: nemflash 1.6s ease-out 1; }
 @keyframes nemflash { 0% { box-shadow: 0 0 0 4px var(--brand); } 100% { box-shadow: 0 0 0 0 transparent; } }
 @media (prefers-reduced-motion: reduce) { .nem.flash { animation: none; } }
+/* seguimiento personalizado (Inicio) */
+.seg-hero { position: relative; overflow: hidden; margin-bottom: 18px; padding: 22px; border-radius: 20px; background: linear-gradient(135deg, #132857 0%, #1F3F86 60%, #2A5BC4 100%); color: #fff; box-shadow: 0 10px 30px rgba(19, 40, 87, .25); }
+.seg-hero::after { content: ""; position: absolute; right: -60px; top: -60px; width: 220px; height: 220px; border-radius: 50%; background: rgba(255, 255, 255, .07); pointer-events: none; }
+.seg-eye { margin: 0; font-size: 13px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: #F6C445; }
+.seg-h { margin: 6px 0 0; font-size: clamp(24px, 4.6vw, 34px); line-height: 1.15; color: #fff; }
+.seg-lead { margin: 10px 0 0; font-size: 16px; line-height: 1.5; color: #DCE5F7; max-width: 62ch; }
+.seg-pros { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; margin-top: 16px; }
+.seg-pros > div { display: grid; gap: 2px; padding: 12px 14px; border-radius: 14px; background: rgba(255, 255, 255, .09); border: 1px solid rgba(255, 255, 255, .14); }
+.seg-pros b { font-size: 15px; } .seg-pros span { font-size: 14px; color: #CBD6EE; } .seg-pros .seg-ico { font-size: 22px; }
+.seg-hero .btn { border: 0; }
+.seg-cta { background: #F6C445; color: #132857; font-size: 17px; padding: 12px 22px; box-shadow: 0 4px 14px rgba(246, 196, 69, .35); }
+.seg-cta.small { font-size: 15px; padding: 9px 16px; min-height: 40px; }
+.seg-cta:hover { background: #FFD45E; }
+.seg-sec { background: rgba(255, 255, 255, .14); color: #fff; }
+.seg-tg { background: #229ED9; color: #fff; font-size: 15px; padding: 9px 16px; min-height: 40px; }
+.seg-note { margin: 10px 0 0; font-size: 13px; color: #B9C6E3; }
+.seg-bar { height: 8px; border-radius: 999px; background: rgba(255, 255, 255, .18); margin-top: 14px; overflow: hidden; }
+.seg-bar i { display: block; height: 100%; border-radius: inherit; background: #F6C445; }
+.seg-pasos { list-style: none; margin: 14px 0 0; padding: 0; display: grid; gap: 10px; }
+.seg-pasos li { display: flex; gap: 12px; align-items: flex-start; padding: 12px 14px; border-radius: 14px; background: rgba(255, 255, 255, .1); border: 1px solid rgba(255, 255, 255, .16); }
+.seg-pasos li > div { display: grid; gap: 3px; } .seg-pasos li span { font-size: 14px; color: #CBD6EE; }
+.seg-pasos li.ok { opacity: .75; }
+.seg-n { flex: none; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; background: #F6C445; color: #132857 !important; font-size: 15px !important; }
+.seg-pasos li.ok .seg-n { background: #1BAF7A; color: #fff !important; }
+.seg-hecho { color: #7FE0B8 !important; font-weight: 700; }
+.seg-done { padding: 16px 20px; background: linear-gradient(135deg, #0F5A43, #1BAF7A); box-shadow: none; }
+.seg-done .seg-eye { color: #fff; text-transform: none; letter-spacing: 0; font-size: 17px; }
+.seg-flash { animation: segflash 1.6s ease 2; }
+@keyframes segflash { 50% { box-shadow: 0 0 0 4px #F6C445; } }
 </style>
 
 <style>[hidden]{display:none!important}body{margin:0}</style>
@@ -339,8 +368,8 @@ details.acc .body { padding: 0 0 16px; display: grid; gap: 10px; max-width: 68ch
 
 <script src="config.js"></script>
 <script src="snapshot.js"></script>
-<script src="supa.js?v=20261202b"></script>
-<script src="boot.js?v=20261202b"></script>
+<script src="supa.js?v=20261209"></script>
+<script src="boot.js?v=20261209"></script>
 <script src="pwa.js"></script>
 <script src="instalar.js?v=20261125b"></script>
 </body>

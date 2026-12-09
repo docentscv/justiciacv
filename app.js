@@ -218,6 +218,57 @@ function provCard() {
     '<p class="hint">Publicadas el ' + fmtD(provW.f) + '. Todavía no hay adjudicación: las peticiones se hacen en Némesis del ' + fmtDL(lun) + ' a las 10:00 al ' + fmtDL(mar) + ' a las 9:59, y se adjudica ese martes. ' + chip + '</p>' +
     '<div class="row" style="margin-top:12px"><a class="btn primary" href="#ofertas">Ver las ofertas</a><a class="btn" href="#mapa">Verlas en el mapa</a>' + (NEM ? '<a class="btn" href="#cuenta" id="prov-pedir">Pedir plaza</a>' : '') + '</div></div>';
 }
+/* ---- Seguimiento personalizado: lo primero de Inicio. Sin cuenta, invita a crearla; con cuenta, los 3 pasos (nombre, avisos, Telegram). ---- */
+var GO_AL = false;
+var SEG_PROS = [['📍', 'Tu puesto cada semana', 'Tu grupo, tu lugar y cuánta gente tienes delante.'], ['🏠', 'Ofertas cerca de tu casa', 'Con los kilómetros y el tiempo hasta cada plaza.'], ['🔔', 'Avisos al momento', 'En el móvil y por Telegram, el viernes y el martes.']];
+function segHero() {
+  if (!ACC) return '';
+  var on = !!(ACC.loggedIn && ACC.loggedIn());
+  if (on) return '<section class="seg-hero" id="seg-hero" aria-live="polite"><p class="seg-eye">⭐ Tu seguimiento personalizado</p><p class="seg-lead" style="margin:6px 0 0">Comprobando qué tienes activado…</p></section>';
+  return '<section class="seg-hero" id="seg-hero"><p class="seg-eye">⭐ Lo más importante · gratis todo 2026</p>' +
+    '<h2 class="seg-h">Activa tu seguimiento personalizado</h2>' +
+    '<p class="seg-lead">Escribe tu nombre una vez y JusticiaCV te sigue en la bolsa cada semana. Tú no tienes que buscar nada: te avisamos cuando hay algo para ti.</p>' +
+    '<div class="seg-pros">' + SEG_PROS.map(function (p) { return '<div><span class="seg-ico" aria-hidden="true">' + p[0] + '</span><b>' + p[1] + '</b><span>' + p[2] + '</span></div>'; }).join('') + '</div>' +
+    '<div class="row" style="margin-top:16px"><a class="btn seg-cta" href="#cuenta" id="seg-alta">Activar mi seguimiento gratis</a><a class="btn seg-sec" href="#cuenta" id="seg-in">Ya tengo cuenta</a></div>' +
+    '<p class="seg-note">Solo necesitas tu correo. Un minuto.</p></section>';
+}
+function segFill() {
+  var box = $('#seg-hero'); if (!box) return;
+  var a = $('#seg-alta', box), i = $('#seg-in', box);
+  if (a) a.addEventListener('click', function () { A.mode = 'up'; A.view = 'main'; });
+  if (i) i.addEventListener('click', function () { A.mode = 'in'; A.view = 'main'; });
+  if (!(ACC && ACC.loggedIn && ACC.loggedIn())) return;
+  Promise.all([
+    A.me ? Promise.resolve(A.me) : ACC.me().then(function (m) { A.me = m; return m; }),
+    pushSoportado() ? pushActual() : Promise.resolve(null),
+    ACC.miTelegram ? ACC.miTelegram().then(function (x) { return x && x[0]; }, function () { return null; }) : Promise.resolve(null)
+  ]).then(function (r) {
+    if (!box.isConnected) return;
+    var me = r[0] || {}, conNombre = !!(me.listas && me.listas.length), push = !!r[1], tg = r[2], tgOk = !!(tg && tg.conectado);
+    var tgUrl = tg && tg.token ? 'https://t.me/' + TG_BOT + '?start=' + tg.token : '';
+    var pasos = [
+      { ok: conNombre, t: 'Escribe tu nombre', d: 'Para encontrar tu fila en la bolsa: tu cuerpo, tu grupo y tu puesto.', b: '<a class="btn seg-cta small" href="#cuenta" data-seg="main">Poner mi nombre</a>' },
+      { ok: push, t: 'Activa los avisos en este móvil', d: pushSoportado() ? 'Te llega una notificación cuando salen ofertas cerca de ti y tras cada adjudicación.' : (esIos() ? 'En iPhone: Compartir → Añadir a pantalla de inicio, y abre JusticiaCV desde ese icono.' : 'Este navegador no permite avisos: usa la app de Android o Chrome.'), b: pushSoportado() ? '<a class="btn seg-cta small" href="#cuenta" data-seg="ajustes">Activar avisos</a>' : '' },
+      { ok: tgOk, t: 'Activa tus avisos en Telegram', d: 'Pulsa el botón y en Telegram dale a «Iniciar». Nada más.', b: tgUrl ? '<a class="btn seg-tg small" href="' + esc(tgUrl) + '" target="_blank" rel="noopener noreferrer" id="seg-tg">' + TG_ICO + 'Activar en Telegram</a>' : '' }
+    ];
+    var hechos = pasos.filter(function (p) { return p.ok; }).length;
+    if (hechos === pasos.length) {
+      box.className = 'seg-hero seg-done';
+      box.innerHTML = '<div class="sec-h"><div><p class="seg-eye">✅ Tu seguimiento personalizado está activo</p><p class="seg-lead" style="margin:6px 0 0">Te avisaremos en el móvil y por Telegram cada viernes y cada martes.</p></div><a class="btn seg-sec small" href="#cuenta" data-seg="main">Ver mi puesto</a></div>';
+    } else {
+      box.innerHTML = '<p class="seg-eye">⭐ Lo más importante</p><h2 class="seg-h">Completa tu seguimiento personalizado</h2>' +
+        '<div class="seg-bar" role="progressbar" aria-valuemin="0" aria-valuemax="3" aria-valuenow="' + hechos + '" aria-label="Pasos completados"><i style="width:' + Math.max(6, hechos / 3 * 100) + '%"></i></div>' +
+        '<p class="seg-lead">' + hechos + ' de 3 pasos hechos. Con los tres, no se te escapa ninguna oferta.</p>' +
+        '<ol class="seg-pasos">' + pasos.map(function (p, n) {
+          return '<li class="' + (p.ok ? 'ok' : '') + '"><span class="seg-n" aria-hidden="true">' + (p.ok ? '✓' : n + 1) + '</span><div><b>' + p.t + '</b>' + (p.ok ? '<span class="seg-hecho">Hecho</span>' : '<span>' + p.d + '</span>' + (p.b ? '<div style="margin-top:8px">' + p.b + '</div>' : '')) + '</div></li>';
+        }).join('') + '</ol>';
+    }
+    $$('[data-seg]', box).forEach(function (el) { el.addEventListener('click', function (e) { e.preventDefault(); if (el.dataset.seg === 'ajustes') GO_AL = true; goCuenta(el.dataset.seg); }); });
+    var t = $('#seg-tg', box);
+    if (t) t.addEventListener('click', function () { box.dataset.tgEspera = '1'; });
+  }, function () { box.remove(); });
+}
+document.addEventListener('visibilitychange', function () { var b = $('#seg-hero'); if (document.visibilityState === 'visible' && b && b.dataset.tgEspera) { delete b.dataset.tgEspera; segFill(); } });
 function viewInicio() {
   var w = last, cub = w.adj, sin = w.of - cub;
   var nx = nextConv();
@@ -226,7 +277,7 @@ function viewInicio() {
   var mine = Array.from(favs);
   var mineOffers = allOffers.filter(function (o) { return o.c === TOPC && favs.has(o.pob); });
   var mineHtml = mine.length ? (mineOffers.length ? '<div class="offers" style="margin-top:12px">' + mineOffers.map(function (o) { return offerCard(o); }).join('') + '</div>' : '<p class="hint" style="margin-top:8px">Esta semana no hay ofertas en ' + mine.map(esc).join(', ') + '.</p>') : '<p class="hint" style="margin-top:8px">Marca con la estrella una población en <a href="#ofertas">Ofertas</a> o <a href="#zonas">Zonas</a> y verás aquí sus ofertas de la semana.</p>';
-  return '<section class="hero"><div class="hero-t"><p class="eyebrow">Justicia · Comunitat Valenciana</p>' +
+  return segHero() + '<section class="hero"><div class="hero-t"><p class="eyebrow">Justicia · Comunitat Valenciana</p>' +
     '<h1>Qué hay esta semana y hasta dónde llega la lista</h1>' +
     '<p class="lead">Ofertas y adjudicaciones reales de los listados oficiales, ordenadas para consultarlas en un minuto. Sin nombres ni DNI.</p>' +
     '<div class="row"><a class="btn primary" href="#ofertas">Ver las ofertas de la semana</a><a class="btn" href="#cuenta">Ver mi puesto</a></div>' +
@@ -243,7 +294,7 @@ function viewInicio() {
     '<section class="card" id="tg-card"><div class="sec-h"><div><p class="eyebrow">Canal de Telegram</p><h3 style="margin-top:4px">Te avisamos de cada convocatoria</h3><p class="hint">Cuando sale el listado provisional del viernes y cuando se publica la adjudicación del martes, con el resumen y los enlaces. Sin spam y sin tener que entrar en la web.</p></div>' +
     '<a class="btn primary" href="' + TELEGRAM_URL + '" target="_blank" rel="noopener noreferrer">' + TG_ICO + 'Unirme al canal</a></div></section>';
 }
-function afterInicio() { var pp = $('#prov-pedir'); if (pp) pp.addEventListener('click', function () { GO_NEM = true; }); pulseChart($('#pulse')); bindFavs($('#view'), function () { render(); }); }
+function afterInicio() { segFill(); var pp = $('#prov-pedir'); if (pp) pp.addEventListener('click', function () { GO_NEM = true; }); pulseChart($('#pulse')); bindFavs($('#view'), function () { render(); }); }
 
 function filtered() {
   var q = norm(F.q).split(/\s+/).filter(Boolean);
@@ -750,6 +801,7 @@ function accAjustes(flash) {
     '<section class="card" id="alerts-card"></section>' +
     accCard(true);
   bindAccCard(); initAlertas(); initTgPersonal($('#tgp-card'));
+  if (GO_AL) { GO_AL = false; var ac = $('#alerts-card'); if (ac) setTimeout(function () { ac.scrollIntoView({ behavior: 'smooth', block: 'start' }); ac.classList.add('seg-flash'); }, 150); }
   $('#aj-back').addEventListener('click', function () { A.view = 'main'; accLoad(); });
   var t = $('#aj-test'); if (t) t.addEventListener('click', function () { A.view = 'test'; accLoad(); });
   var tu = $('#aj-us'); if (tu) tu.addEventListener('click', function () { A.view = 'usuarios'; accLoad(); });
