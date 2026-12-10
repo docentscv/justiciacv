@@ -289,6 +289,9 @@ def main(simulacro=False):
         return 0
     if ya_enviado(c['id'], tipo):
         print(f'Avisos: «{tipo}» de la convocatoria {c["numero"]} ya se envió.')
+        # Telegram personal: se reintenta en cada pasada. Solo sale a quien aún no lo recibió (por ejemplo, si la vez
+        # anterior falló o acaba de activar Telegram), así que no se repite a nadie.
+        enviar_telegram_personal(c, tipo)
         return 0
     filas = _api('POST', 'rpc/avisos_preparar', json={'p_conv': c['id'], 'p_tipo': tipo}) or []
     print(f'Avisos «{tipo}» de la convocatoria {c["numero"]}: {len(filas)} dispositivo(s) a avisar.')
