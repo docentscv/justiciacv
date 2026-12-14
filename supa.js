@@ -220,6 +220,13 @@
     adminSugerencia: function (id, e, r) { return authed('POST', '/rest/v1/rpc/admin_sugerencia', { json: { p_id: id, p_estado: e, p_respuesta: r } }); },
     marcarOrigen: function (o, e) { return authed('POST', '/rest/v1/rpc/marcar_origen', { json: { p_origen: o, p_enlace: e } }); },
     adminUsuarios: function () { return authed('POST', '/rest/v1/rpc/admin_usuarios', { json: {} }); },
+    crearPago: function () {
+      return token().then(function (t) {
+        return fetch(URL_ + '/functions/v1/crear-pago-stripe', { method: 'POST', headers: { apikey: KEY, Authorization: 'Bearer ' + t, 'Content-Type': 'application/json' }, body: '{}' })
+          .then(function (r) { return r.json()['catch'](function () { return { ok: false }; }); },
+            function () { var e = new Error('No hay conexión con el servidor. Comprueba tu conexión a internet.'); e.offline = true; throw e; });
+      });
+    },
     adminTelegram: function () { return authed('POST', '/rest/v1/rpc/admin_telegram', { json: {} }); },
     adminCargas: function () { return authed('POST', '/rest/v1/rpc/admin_ultimas_cargas', { json: {} }); },
     setZona: function (pid, on) {

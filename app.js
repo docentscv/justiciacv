@@ -33,6 +33,16 @@ var store = {
   set: function (k, v) { try { localStorage.setItem('jcv.' + k, JSON.stringify(v)); } catch (e) {} }
 };
 function debounce(f, ms) { var t; return function () { clearTimeout(t); t = setTimeout(f, ms); }; }
+/* Vuelta de Stripe: ?pago=ok o ?pago=cancelado → se quita de la dirección y se abre Mi cuenta */
+var PAGO = null, PAGO_ESPERA = 0;
+(function () {
+  try {
+    var m = /[?&]pago=(ok|cancelado)(?:&|$)/.exec(location.search || '');
+    if (!m) return;
+    PAGO = m[1];
+    history.replaceState(null, '', location.pathname + '#cuenta');
+  } catch (e) {}
+})();
 /* Origen: ¿se usa desde la app de Android, el icono del iPhone o la web? y de qué enlace vino (?o=telegram). Lo ve el administrador. */
 var EN_APP = false;
 (function () {
@@ -692,6 +702,7 @@ function accLoad(flash) {
       return ACC.usarInvitacion(inv).then(function () { accLoad({ ok: 'Invitación aplicada: tienes 7 días más de prueba.' + (flash && flash.ok ? ' ' + flash.ok : '') }); },
         function (e) { var m = (e && e.message) || ''; accLoad(/propio/i.test(m) ? flash : { err: 'No se ha podido aplicar la invitación: ' + m }); });
     }
+    if (PAGO) { A.view = 'main'; flash = pagoFlash() || flash; }
     if (A.view === 'ajustes') return accAjustes(flash);
     if (A.view === 'test' && A.admin) return accAlta(flash, { test: true });
     if (A.view === 'usuarios' && A.admin) return accUsuarios(flash);
@@ -836,20 +847,63 @@ function accDash(flash) {
   var head = '<section class="card"><div class="sec-h"><div><h2>' + esc(nom ? bonito(nom) : 'Mi puesto') + '</h2><p class="hint">' + (nom ? 'Mi puesto · ' : '') + esc(ACC.email()) + (nom ? '' : ' · <a href="#cuenta" data-goaj>Poner mi nombre</a>') + '</p></div><div class="row" style="gap:8px;align-items:center"><a class="btn small" href="#cuenta" data-goinv>Invita y gana tu año gratis</a>' + chip + '</div></div>' +
     msg(flash) + '</section>';
   if (!st.ok) return accPaywall(head);
-  r.innerHTML = head + '<div class="card empty" role="status">Cargando tu posición…</div>';
+  if (!st.paid && st.promo) head += payBox(true);
+  r.innerHTML = head + '<div class="card empty" role="status">Cargando tu posición…</div>'; bindPay(r);
   Promise.all([ACC.posicion(), ACC.historial(), ACC.miDestino ? ACC.miDestino()['catch'](function () { return []; }) : []]).then(function (res) {
     A.pos = res[0]; A.hist = res[1]; A.dest = (res[2] || []).slice().sort(function (a, b) { return b.anio - a.anio || b.convocatoria - a.convocatoria; }); if (A.sel >= A.pos.length) A.sel = 0; drawDash(head); },
     function (e) { if (e.sinAcceso) accPaywall(head); else accFatal(e); });
 }
+/* ---------- Pago (Stripe Checkout desde la web) ---------- */
+var PAGO_ERR = { ya_pagado: 'Ya tienes pagado el año 2027. Recarga la página.', sin_sesion: 'Tu sesión ha caducado. Vuelve a entrar e inténtalo de nuevo.', stripe_no_configurado: 'El pago todavía no está activado. Prueba más tarde.' };
+function payBox(compacto) {
+  var cab = compacto
+    ? '<p class="eyebrow">Asegura tu 2027</p><h3 style="margin-top:4px">Sigue con tu seguimiento personalizado todo el año 2027</h3><p class="hint" style="margin-top:6px">Ahora es gratis hasta el 31 de diciembre. Si pagas ya, no pierdes nada: tu acceso sigue sin cortes hasta el 31 de diciembre de 2027.</p>'
+    : '';
+  var cuerpo = EN_APP
+    ? '<p class="hint" style="margin-top:10px">El pago desde la app de Android estará disponible muy pronto.</p>'
+    : '<div class="pay-precio"><b class="num">9,99 €</b><span>todo el año 2027 · pago único, sin renovación automática · IVA incluido</span></div>' +
+      '<label class="pay-ok"><input type="checkbox" id="pay-acepto"> <span>He leído las <a href="condiciones-venta.html" target="_blank" rel="noopener">condiciones de venta</a> y quiero el acceso desde ya. Sé que, por ser un servicio digital que empieza al momento, pierdo el derecho de desistimiento.</span></label>' +
+      '<div class="row" style="margin-top:10px"><button class="btn primary" type="button" id="pay-btn" disabled>Pagar 9,99 €</button><span class="hint">Pago seguro con Stripe: tarjeta, Apple Pay o Google Pay.</span></div>' +
+      '<div id="pay-msg" role="status" style="margin-top:8px"></div>';
+  return compacto ? '<section class="card pay-card">' + cab + cuerpo + '</section>' : cuerpo;
+}
+function bindPay(root) {
+  var b = $('#pay-btn', root), c = $('#pay-acepto', root); if (!b || b.dataset.ok) return;
+  b.dataset.ok = '1';
+  c.addEventListener('change', function () { b.disabled = !c.checked; });
+  b.addEventListener('click', function () {
+    var m = $('#pay-msg', root);
+    b.disabled = true; m.innerHTML = msg({ ok: 'Abriendo el pago seguro…' });
+    ACC.crearPago().then(function (j) {
+      if (j && j.ok && j.url) { location.href = j.url; return; }
+      b.disabled = false; m.innerHTML = msg({ err: PAGO_ERR[j && j.error] || 'No se ha podido abrir el pago. Inténtalo de nuevo en un momento.' });
+    }, function (e) { b.disabled = false; m.innerHTML = msg({ err: (e && e.message) || 'No se ha podido abrir el pago.' }); });
+  });
+}
+function pagoFlash() {
+  var p = PAGO;
+  if (p === 'cancelado') { PAGO = null; return { err: 'Has cancelado el pago. No se te ha cobrado nada.' }; }
+  if (subState().paid) { PAGO = null; return { ok: '¡Pago correcto! Ya tienes tu acceso hasta el ' + fmtD(A.me.suscripcion.pagado_hasta) + '. Gracias por apoyar JusticiaCV.' }; }
+  if (PAGO_ESPERA >= 12) { PAGO = null; return { err: 'Tu pago se está procesando. Si en unos minutos no aparece, escríbenos desde «Sugerencias o averías».' }; }
+  PAGO_ESPERA++;
+  setTimeout(function () {
+    ACC.me().then(function (m) {
+      var pagado = m && m.suscripcion && m.suscripcion.pagado_hasta && new Date(m.suscripcion.pagado_hasta + 'T23:59:59') >= new Date();
+      if (pagado || PAGO_ESPERA >= 12) { if ((location.hash || '') === '#cuenta') accLoad(); else PAGO = null; } else pagoFlash();
+    }, function () { if ((location.hash || '') === '#cuenta') accLoad(); });
+  }, 2500);
+  return { ok: 'Confirmando tu pago con Stripe…' };
+}
 function accPaywall(head) {
   var r = accRoot(); if (!r) return;
   r.innerHTML = head + '<section class="card"><h2>Tu acceso gratuito ha terminado</h2><p style="margin-top:8px">Para seguir viendo tu posición, quién tienes delante y las ofertas cerca de ti, el área personal cuesta <b class="num">9,99 €</b> por todo el año 2027, sin renovación automática.</p>' +
-    '<div class="row" style="margin-top:12px"><button class="btn primary" type="button" disabled>Pagar 9,99 € · próximamente</button></div>' +
+    payBox(false) +
     '<p class="hint" style="margin-top:10px">Mientras tanto sigues teniendo gratis las ofertas, las zonas y los datos.</p></section>' + invCard();
-  bindInv();
+  bindInv(); bindPay(r);
 }
 function drawDash(head) {
   var r = accRoot(); if (!r) return;
+  setTimeout(function () { bindPay(r); }, 0);
   var rows = A.pos, lw = weeks.filter(function (w) { return w.filas != null; }).pop();
   var dest = (A.dest || [])[0] || null;
   if (!rows.length) {
@@ -1741,7 +1795,7 @@ $('#theme').addEventListener('click', function () {
   var dark = document.documentElement.getAttribute('data-theme') === 'dark' || (!document.documentElement.getAttribute('data-theme') && matchMedia('(prefers-color-scheme: dark)').matches);
   theme = dark ? 'light' : 'dark'; store.set('theme', theme); applyTheme(theme);
 });
-$('#foot').innerHTML = 'JusticiaCV es una web independiente y no oficial. Los datos proceden de los listados publicados por la Conselleria de Justicia (convocatorias 1 a ' + last.c + '/2026, hasta el ' + fmtD(last.f) + ') y se muestran agregados, sin nombres ni DNI. No sustituyen a la información oficial: contrasta siempre con el PDF original en la <a href="https://cjusticia.gva.es/es/web/justicia/adjudicacio-ofertes-ocupacio" target="_blank" rel="noopener">web oficial de la Conselleria de Justicia</a> (<a href="https://cjusticia.gva.es/es/web/justicia/convocatories-anteriors" target="_blank" rel="noopener">convocatorias anteriores</a>). <a href="politica-privacidad.html">Política de privacidad</a> · <a href="aviso-legal.html">Aviso legal</a> · <a href="' + TELEGRAM_URL + '" target="_blank" rel="noopener">Canal de Telegram</a>';
+$('#foot').innerHTML = 'JusticiaCV es una web independiente y no oficial. Los datos proceden de los listados publicados por la Conselleria de Justicia (convocatorias 1 a ' + last.c + '/2026, hasta el ' + fmtD(last.f) + ') y se muestran agregados, sin nombres ni DNI. No sustituyen a la información oficial: contrasta siempre con el PDF original en la <a href="https://cjusticia.gva.es/es/web/justicia/adjudicacio-ofertes-ocupacio" target="_blank" rel="noopener">web oficial de la Conselleria de Justicia</a> (<a href="https://cjusticia.gva.es/es/web/justicia/convocatories-anteriors" target="_blank" rel="noopener">convocatorias anteriores</a>). <a href="politica-privacidad.html">Política de privacidad</a> · <a href="aviso-legal.html">Aviso legal</a> · <a href="condiciones-venta.html">Condiciones de venta</a> · <a href="' + TELEGRAM_URL + '" target="_blank" rel="noopener">Canal de Telegram</a>';
 lastRoute = location.hash || '#inicio';
 render();
 })();
