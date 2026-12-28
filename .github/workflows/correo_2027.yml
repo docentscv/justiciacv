@@ -1,0 +1,32 @@
+# JusticiaCV · correo «Asegura tu 2027» a todas las cuentas que aún no han pagado. Solo a mano, desde la pestaña Actions.
+name: Correo 2027
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirmar:
+        description: 'Escribe ENVIAR para mandarlo a TODOS. Si lo dejas vacío, solo se envía a los administradores (prueba).'
+        type: string
+        default: ''
+
+permissions:
+  contents: read
+
+jobs:
+  enviar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install requests
+      - name: Enviar los correos
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+          GMAIL_USER: ${{ secrets.GMAIL_USER }}
+          GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
+          JCV_SOLO_PRUEBA: ${{ inputs.confirmar == 'ENVIAR' && '0' || '1' }}
+        run: python correo_2027.py
